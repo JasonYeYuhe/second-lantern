@@ -62,6 +62,7 @@ class Scheduler:
         self._thread = None
 
     def tick(self) -> None:
+        self._store.reload_if_changed()
         for claim in self._store.due():
             if self._stop.is_set():
                 return
