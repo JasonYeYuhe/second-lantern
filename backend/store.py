@@ -72,12 +72,32 @@ class Store:
         self._claims: dict[str, Claim] = {}
         self._states: dict[str, ClaimState] = {}
         self._running: set[str] = set()
+        self._claims_stamp: tuple[int, int] | None = None
         self.load()
 
     # ---- persistence
 
+    def _stamp(self) -> tuple[int, int] | None:
+        try:
+            st = (self._dir / "claims.json").stat()
+            return (st.st_mtime_ns, st.st_size)
+        except OSError:
+            return None
+
+    def reload_if_changed(self) -> bool:
+        """Pick up a hand edit of claims.json. Our own writes update the stamp."""
+        with self._lock:
+            if self._stamp() == self._claims_stamp:
+                return False
+            keep = dict(self._states)
+            self.load()
+            self._states = {k: v for k, v in keep.items() if k in self._claims} | {
+                k: v for k, v in self._states.items() if k not in keep and k in self._claims}
+            return True
+
     def load(self) -> None:
         with self._lock:
+            self._claims_stamp = self._stamp()
             raw = _read_json(self._dir / "claims.json")
             claims: dict[str, Claim] = {}
             if isinstance(raw, dict) and isinstance(raw.get("claims"), list):
@@ -96,6 +116,7 @@ class Store:
 
     def _save_claims(self) -> None:
         _write_json(self._dir / "claims.json", {"claims": [c.to_json() for c in self._claims.values()]})
+        self._claims_stamp = self._stamp()
 
     def _save_states(self) -> None:
         _write_json(self._dir / "states.json", {"states": {k: v.to_json() for k, v in self._states.items()}})

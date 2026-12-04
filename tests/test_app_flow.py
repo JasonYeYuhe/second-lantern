@@ -178,6 +178,16 @@ class Flow(unittest.IsolatedAsyncioTestCase):
                                               json={"tool": "second_lantern_state", "arguments": {"project": "none"}})).json()
         self.assertFalse(empty["allTrue"])
 
+    async def test_hand_edit_of_claims_is_picked_up(self):
+        store = runtime.get_store()
+        self.assertEqual(store.view()["claims"], [])
+        claim, _ = validate_claim(self.claim())
+        (Path(self.tmp.name) / "claims.json").write_text(json.dumps({"claims": [claim.to_json()]}))
+        await asyncio.to_thread(runtime.scheduler.tick)  # reloads, then checks the new claim
+        view = store.view()
+        self.assertEqual(len(view["claims"]), 1)
+        self.assertEqual(view["claims"][0]["status"], "true")
+
     async def test_damaged_files_do_not_stop_the_app(self):
         (Path(self.tmp.name) / "claims.json").write_text("{broken")
         (Path(self.tmp.name) / "states.json").write_text("[]")
