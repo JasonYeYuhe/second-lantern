@@ -15,6 +15,6 @@ When a claim turns from true to false, the app pushes one notification and retri
 
 Agents get a read-only tool, `second_lantern_state`. A skill tells them to call it before they say something is live, deployed, pushed or passing. It answers `allTrue` only when every claim is true and fresh. Only the dashboard owner can add or remove claims.
 
-The checks start only `git` and `gh`, with fixed arguments and no shell. Response bodies are capped at 64 KiB and 10 seconds. No secrets are stored.
+The checks start only `git` and `gh`, with fixed arguments and no shell. No secrets are stored.
 
 On its first real run it found that Onibi's local `main` was behind the remote.
